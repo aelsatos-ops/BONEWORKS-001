@@ -1,0 +1,37 @@
+name: Build liblar_menu.so
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'liblar_menu.cpp'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r27c
+          add-to-path: true
+
+      - name: Build arm64 .so
+        run: |
+          $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++ \
+            -shared -fPIC -O2 -std=c++17 \
+            -o liblar_menu.so liblar_menu.cpp \
+            -llog -ldl -pthread -landroid
+        env:
+          NDK: ${{ steps.setup-ndk.outputs.ndk-path }}
+
+      - name: Upload .so
+        uses: actions/upload-artifact@v4
+        with:
+          name: liblar_menu-arm64
+          path: liblar_menu.so
